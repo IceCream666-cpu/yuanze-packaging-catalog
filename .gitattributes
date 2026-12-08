@@ -5,3 +5,5 @@ docs/client-motion-demo/packaging-assets/*.js -whitespace
 docs/client-motion-demo/src/structure/vendor/*.js -whitespace
 docs/client-motion-demo/release/assets/packaging/*.js -whitespace
 server-reference/public/showroom/assets/packaging/*.js -whitespace
+# Retain signed/checksummed third-party files byte for byte.
+docs/client-motion-demo/public/assets/hand-input/vendor/** -text -whitespace

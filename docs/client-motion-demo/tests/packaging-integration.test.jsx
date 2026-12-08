@@ -923,3 +923,37 @@ test('home, grid and gallery intent handlers keep touch clicks single and do not
     }
   } finally {loader.cancelPackagingPreload();await env.close();globalThis.ResizeObserver=previousObserver;}
 });
+
+test('hand control synchronizes stages once per pose, resets a lost grab and ignores stopped sessions', async () => {
+  const env = setup(), stages = [], orbits = [], grabs = [];
+  let input, released = 0, stopped = 0;
+  window.PackagingHandInput = {start: async options => {input = options; return () => stopped++;}};
+  const apiRef = {current: {
+    orbitHand: (...values) => orbits.push(values),
+    setGrab: (...values) => grabs.push(values),
+    releaseGrab: () => released++,
+  }};
+  const Control = component('structure/HandControl.jsx');
+  try {
+    await act(async () => env.root.render(<Control zh apiRef={apiRef} jumpTo={p => stages.push(p)}/>));
+    const button = document.querySelector('.packaging-hand-toggle');
+    assert.equal(input, undefined);
+    await click(button);
+    const feed = async (pose, x=.5, y=.5, span=.2) => act(() => {
+      input.onFrame(pose ? {pose, x, y, span, pinchX:x, pinchY:y} : null);
+    });
+    await feed('open'); await feed('open', .6, .4); await feed('fist');
+    assert.deepEqual(stages, [1, 0]);
+    assert.equal(orbits.length, 1);
+    await feed('pinch'); await feed('pinch', .7, .6, .4);
+    assert.deepEqual(grabs[0], [0, 0, 1]);
+    assert.equal(grabs[1][2], 2);
+    await feed(null);
+    assert.equal(released, 1);
+    await click(button);
+    assert.equal(stopped, 1);
+    assert.equal(input.signal.aborted, true);
+    await feed('open');
+    assert.deepEqual(stages, [1, 0]);
+  } finally {await env.close();}
+});

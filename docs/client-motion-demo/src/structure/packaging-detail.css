@@ -206,3 +206,21 @@
 @media (min-width: 901px) {
   .packaging-stage:is([data-product="poster-079"], [data-product="poster-080"]) .packaging-model { left: 23%; right: 27%; }
 }
+
+.packaging-hand-control { position: relative; }
+.packaging-hand-control .packaging-hand-toggle[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 5px; }
+.packaging-help:has(.packaging-hand-panel) > :not(.packaging-hand-panel) { display: none; }
+.packaging-hand-panel { font-size: 13px; line-height: 1.5; }
+.packaging-hand-panel details { margin-top: 2px; }
+.packaging-hand-panel summary { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.packaging-hand-panel details p { max-width: 28em; }
+@media (max-width: 900px) {
+  .packaging-header-actions .packaging-hand-toggle span,
+  .packaging-header-actions > button span { display: none; }
+  .packaging-header-actions { gap: 2px; }
+  .packaging-hand-panel { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 0 9px; }
+}
+@media (max-width: 460px) {
+  .packaging-header .packaging-logo { position: static; transform: none; margin-right: auto; margin-left: 12px; }
+  .packaging-header .packaging-logo span { display: none; }
+}

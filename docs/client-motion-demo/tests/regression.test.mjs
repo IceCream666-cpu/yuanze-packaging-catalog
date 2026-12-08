@@ -57,7 +57,12 @@ test('original poster assets and separately approved packaging assets match exac
  assert.equal(packagingDeclared.size,packagingManifest.files.length);
  for(const target of packagingDeclared)assert.ok(!declared.has(target),'new packaging assets cannot overwrite original posters');
  const actual=readdirSync(resolve(base,'public/assets'),{recursive:true}).filter(p=>statSync(resolve(base,'public/assets',p)).isFile()).map(p=>`assets/${p}`);
- assert.deepEqual([...declared,...packagingDeclared].sort(),actual.sort());
+ const handVendor=json(resolve(base,'hand-input-vendor.json'));
+ const handAssets=['hand-input.js',...Object.keys(handVendor)].map(name=>'assets/hand-input/'+name);
+ for(const [name,expected] of Object.entries(handVendor)){
+  assert.equal(hash(resolve(base,'public/assets/hand-input',name)),expected,name);
+ }
+ assert.deepEqual([...declared,...packagingDeclared,...handAssets].sort(),actual.sort());
  for(const entry of manifest.files){
   assert.match(entry.source,/^server-reference\/public\/showroom\/assets\//);
   assert.ok(!entry.source.split('/').includes('..'));assert.ok(!entry.target.split('/').includes('..'));

@@ -1,0 +1,8 @@
+MediaPipe Tasks Vision v0.10.21
+Copyright The MediaPipe Authors. Apache License 2.0.
+https://github.com/google-ai-edge/mediapipe/tree/v0.10.21
+https://registry.npmjs.org/@mediapipe/tasks-vision/-/tasks-vision-0.10.21.tgz
+
+MediaPipe Hand Landmarker (float16, version 1)
+https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+SHA-256 fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1

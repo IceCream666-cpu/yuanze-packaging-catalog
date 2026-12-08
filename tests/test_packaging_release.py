@@ -46,6 +46,22 @@ class PackagingApprovalTests(unittest.TestCase):
         self.assertNotIn('KHR_lights_punctual', model.get('extensions', {}))
         self.assertTrue(all('bufferView' in image and 'uri' not in image for image in model['images']))
 
+    def test_hand_input_build_contains_only_verified_runtime_assets(self):
+        files = {}
+        builder.hand_input_files(files, builder.MOTION_CLIENT)
+        self.assertEqual(set(files), {
+            'assets/hand-input/hand-input.js', 'assets/hand-input/vendor/vision_bundle.mjs',
+            'assets/hand-input/vendor/hand_landmarker.task', 'assets/hand-input/vendor/wasm/vision_wasm_internal.js',
+            'assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.js',
+            'assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.wasm',
+            'assets/hand-input/vendor/wasm/vision_wasm_internal.wasm', 'assets/hand-input/vendor/LICENSE',
+            'assets/hand-input/vendor/NOTICE',
+        })
+        self.assertEqual(files['assets/hand-input/vendor/wasm/vision_wasm_internal.wasm'][:4], b'\x00asm')
+        with patch.object(builder.json, 'loads', return_value={'vendor/vision_bundle.mjs': '0' * 64}):
+            with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                builder.hand_input_files({}, builder.MOTION_CLIENT)
+
     def test_complete_pump_is_published_and_beach_has_approved_independent_logo(self):
         files={};builder.packaging_files(files,builder.MOTION_CLIENT)
         glb=files['assets/packaging/poster-071-v2.glb']

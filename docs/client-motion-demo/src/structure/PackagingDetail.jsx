@@ -2,6 +2,7 @@ import {PACKAGING_PRODUCTS} from './packaging-products.js';
 import featured from '../featured.json';
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, Heart, Focus, Image as ImageIcon, RotateCcw, RotateCw } from 'lucide-react';
+import HandControl from './HandControl.jsx';
 import './packaging-detail.css';
 
 let animationTask;
@@ -65,6 +66,7 @@ export default function PackagingDetail({ item, lang, onClose, onOriginal, onFav
   const hostRef = useRef(null);
   const rangeRef = useRef(null);
   const numberRef = useRef(null);
+  const helpRef = useRef(null);
   const apiRef = useRef(null);
   const triggerRef = useRef(null);
   const updateRef = useRef(null);
@@ -77,6 +79,7 @@ export default function PackagingDetail({ item, lang, onClose, onOriginal, onFav
   const [failed, setFailed] = useState(false);
   const [manualOnly, setManualOnly] = useState(false);
   const [retry, setRetry] = useState(0);
+  const [handSession, setHandSession] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   useEffect(() => {rootRef.current?.querySelector('button')?.focus({preventScroll: true});}, []);
@@ -301,7 +304,8 @@ export default function PackagingDetail({ item, lang, onClose, onOriginal, onFav
         </button>
         <div className="packaging-logo" aria-label="YUANZE 源泽"><img src={logo} alt="" /><span>yuanze</span></div>
         <div className="packaging-header-actions">
-          <button onClick={onOriginal} aria-label={zh ? '查看原海报' : 'View original poster'}><ImageIcon size={17} aria-hidden="true" /><span>{zh ? '原海报' : 'Poster'}</span></button>
+          {ready && !failed && <HandControl key={item.id + '-' + handSession} zh={zh} apiRef={apiRef} helpRef={helpRef} jumpTo={jumpTo}/>}
+          <button onClick={() => {setHandSession(value => value + 1); onOriginal();}} aria-label={zh ? '查看原海报' : 'View original poster'}><ImageIcon size={17} aria-hidden="true" /><span>{zh ? '原海报' : 'Poster'}</span></button>
           <button onClick={onFavorite} aria-pressed={saved} aria-label={saved ? (zh ? '取消收藏' : 'Remove from saved') : (zh ? '收藏产品' : 'Save product')}>
             <Heart size={17} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
             <span>{saved ? (zh ? '已收藏' : 'Saved') : (zh ? '收藏' : 'Save')}</span>
@@ -359,7 +363,7 @@ export default function PackagingDetail({ item, lang, onClose, onOriginal, onFav
               <div className="packaging-mobile-parts" aria-label={zh ? '选择部件' : 'Choose a component'}>
                 {PARTS.map(part => <button key={part.key} disabled={controlsDisabled} onClick={() => choosePart(part.key)} aria-pressed={selected === part.key}>{part.short[languageIndex]}</button>)}
               </div>
-              <div className="packaging-help" aria-live="polite">
+              <div className="packaging-help" ref={helpRef} aria-live="polite">
                 {activePart ? <><span>{activePart.title[languageIndex]}</span><p>{activePart.detail[languageIndex]}</p></> : <><ArrowDown size={16} aria-hidden="true" /><p>{manualOnly ? (zh ? '选择阶段，查看包材结构' : 'Choose a stage to explore the structure') : (zh ? '滚动展开 · 拖拽旋转' : 'Scroll to open. Drag to rotate.')}</p></>}
               </div>
               <div className="packaging-player">

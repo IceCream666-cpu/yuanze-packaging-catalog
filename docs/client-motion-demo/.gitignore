@@ -1,6 +1,7 @@
 node_modules
 .cache/
-public/assets/
+public/assets/*
+!public/assets/hand-input/
 public/featured/
 dist/
 verification/

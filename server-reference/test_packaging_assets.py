@@ -29,6 +29,8 @@ class PackagingAssets(unittest.TestCase):
             'assets/packaging/vendor/gsap.min.js': b'/* Locally approved animation library */',
             'assets/packaging/beach-magic-packaging.glb': b'glTF' + bytes(range(128)),
         }
+        for name in server.HAND_INPUT_ASSETS:
+            self.assets[name] = b'Local hand input fixture'
         self.manifest = {'schema': 1, 'files': {}}
         for name, data in self.assets.items():
             self.write_asset(name, data)
@@ -61,7 +63,7 @@ class PackagingAssets(unittest.TestCase):
         return result
 
     def test_roles_and_head_keep_existing_boundaries(self):
-        paths = [name for name in self.assets if name.startswith('assets/packaging/')]
+        paths = [name for name in self.assets if name.startswith('assets/packaging/') or name in server.HAND_INPUT_ASSETS]
         for username, expected in [(None, 401), ('employee', 403), ('client-test', 200), ('admin', 200)]:
             if username:
                 self.login(username)
@@ -71,7 +73,7 @@ class PackagingAssets(unittest.TestCase):
                         status, headers, body = self.req('/showroom/' + name, method=method)
                         self.assertEqual(status, expected)
                         self.assertEqual(headers['X-Content-Type-Options'], 'nosniff')
-                        self.assertEqual(headers['Cache-Control'], 'private, no-cache' if expected == 200 else 'no-store')
+                        self.assertEqual(headers['Cache-Control'], 'private, no-cache' if expected == 200 and Path(name).suffix else 'no-store')
                         self.assertNotIn('Access-Control-Allow-Origin', headers)
                         if method == 'HEAD':
                             self.assertEqual(body, b'')
@@ -86,6 +88,8 @@ class PackagingAssets(unittest.TestCase):
                      'assets/packaging/.hidden.js', 'assets/packaging/payload.wasm',
                      'assets/packaging/models/contents.bin', 'assets/packaging/payload.JS',
                      'assets/packaging-extra/scene.js', 'assets/other/scene.js',
+                     'assets/hand-input/vendor/other.mjs', 'assets/hand-input/other.svg',
+                     'assets/hand-input/vendor/wasm/other.wasm', 'assets/hand-input/private.task',
                      'assets/scene.css', 'models/beach-magic.glb', 'gsap.min.js']
         for name in forbidden:
             self.write_asset(name)
@@ -118,10 +122,12 @@ class PackagingAssets(unittest.TestCase):
 
     def test_explicit_mime_types_do_not_depend_on_host_mime_database(self):
         expected = {'.js': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary'}
+        expected.update({'.wasm': 'application/wasm', '.mjs': 'text/javascript',
+                         '.task': 'application/octet-stream', '': 'text/plain'})
         self.login()
         with patch.object(server.mimetypes, 'guess_type', return_value=(None, None)):
             for name in self.assets:
-                if not name.startswith('assets/packaging/'):
+                if not name.startswith('assets/packaging/') and name not in server.HAND_INPUT_ASSETS:
                     continue
                 for method in ('GET', 'HEAD'):
                     with self.subTest(name=name, method=method):
@@ -140,12 +146,15 @@ class PackagingAssets(unittest.TestCase):
             self.assertEqual(headers['Content-Security-Policy'], server.SHOWROOM_CSP)
             self.assertIn("img-src 'self' data: blob:", headers['Content-Security-Policy'])
             self.assertIn("connect-src 'self' blob:", headers['Content-Security-Policy'])
-            self.assertIn("script-src 'self';", headers['Content-Security-Policy'])
+            self.assertIn("script-src 'self' 'wasm-unsafe-eval';", headers['Content-Security-Policy'])
+            self.assertIn("media-src 'self' blob:", headers['Content-Security-Policy'])
+            self.assertNotIn("'unsafe-eval'", headers['Content-Security-Policy'])
             self.assertIn("frame-ancestors 'none'", headers['Content-Security-Policy'])
         for path in ('/client/products', '/client.js', '/showroom/preview.js', '/api/session'):
             status, headers, _ = self.req(path)
             self.assertEqual(status, 200)
             self.assertNotIn('blob:', headers['Content-Security-Policy'])
+            self.assertNotIn('wasm-unsafe-eval', headers['Content-Security-Policy'])
         self.login('employee')
         status, headers, _ = self.req('/')
         self.assertEqual(status, 200)

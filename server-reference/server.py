@@ -44,7 +44,19 @@ IMPORT_GATE = threading.Lock()
 CATALOG_RESPONSE_GATE = threading.Lock()
 DEFAULT_CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 SHOWROOM_CSP = (DEFAULT_CSP.replace("img-src 'self' data:", "img-src 'self' data: blob:")
-                .replace("connect-src 'self'", "connect-src 'self' blob:") + "; frame-src 'self'")
+                .replace("connect-src 'self'", "connect-src 'self' blob:")
+                .replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")
+                + "; frame-src 'self'; media-src 'self' blob:")
+
+# Only these packaged resources may be made available to a signed-in showroom client.
+HAND_INPUT_ASSETS = frozenset({
+    'assets/hand-input/hand-input.js', 'assets/hand-input/vendor/vision_bundle.mjs',
+    'assets/hand-input/vendor/hand_landmarker.task', 'assets/hand-input/vendor/wasm/vision_wasm_internal.js',
+    'assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.js',
+    'assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.wasm',
+    'assets/hand-input/vendor/wasm/vision_wasm_internal.wasm', 'assets/hand-input/vendor/LICENSE',
+    'assets/hand-input/vendor/NOTICE',
+})
 
 def showroom_asset(relative):
     """Only deterministic build outputs may be served as customer company files."""
@@ -52,7 +64,9 @@ def showroom_asset(relative):
         return None
     entrypoints={'index.html','preview.js','preview.css','company-content.js','product-posters.js'}
     packaging = re.fullmatch(r'assets/packaging/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:js|css|glb)', relative)
-    if relative not in entrypoints and not packaging and not re.fullmatch(r'assets/[A-Za-z0-9_./-]+\.(?:png|jpg|jpeg|webp|svg|pdf)',relative):
+    if relative.startswith('assets/hand-input/') and relative not in HAND_INPUT_ASSETS:
+        return None
+    if relative not in HAND_INPUT_ASSETS and relative not in entrypoints and not packaging and not re.fullmatch(r'assets/[A-Za-z0-9_./-]+\.(?:png|jpg|jpeg|webp|svg|pdf)',relative):
         return None
     directory=PUBLIC/'showroom'
     try:
@@ -585,6 +599,9 @@ class Handler(BaseHTTPRequestHandler):
         ctype=mimetypes.guess_type(path.name)[0] or 'application/octet-stream'
         if path.suffix in ['.js','.mjs']: ctype='text/javascript'
         if path.suffix.lower()=='.css': ctype='text/css'
+        if path.suffix.lower()=='.wasm': ctype='application/wasm'
+        if path.suffix.lower()=='.task': ctype='application/octet-stream'
+        if path.name in {'LICENSE','NOTICE'}: ctype='text/plain'
         if path.suffix.lower()=='.glb': ctype='model/gltf-binary'
         # Minimal Linux installations may omit WebP from their system MIME map.
         if path.suffix.lower()=='.webp': ctype='image/webp'
@@ -595,7 +612,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.file(asset,THUMBNAILS.root,extra,thumbnail=False)
         # Authentication, role selection and customer approval have already run.
         # Revalidate on every reuse: revoked media must never get a cached 304.
-        cacheable=ctype.startswith('image/') or path.suffix.lower() in {'.css','.js','.mjs','.pdf','.woff','.woff2','.mp4','.glb'}
+        cacheable=ctype.startswith('image/') or path.suffix.lower() in {'.css','.js','.mjs','.pdf','.woff','.woff2','.mp4','.glb','.wasm','.task'}
         with path.open('rb') as source:
             stat=os.fstat(source.fileno())
             headers={**(extra or {}),**self.image_download_headers(ctype)}
