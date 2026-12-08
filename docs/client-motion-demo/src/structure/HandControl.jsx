@@ -26,7 +26,6 @@ const messages = {
   open: ['张掌 · 已展开', 'Open palm · exploded'],
   fist: ['握拳 · 已合拢', 'Fist · assembled'],
   neutral: ['已识别手掌 · 移动可旋转', 'Hand detected · move to rotate'],
-  pinch: ['已抓取 · 靠近可放大', 'Grabbed · move closer to zoom'],
   denied: ['摄像头权限未开启。允许访问后可重试。', 'Camera access is blocked. Allow it and try again.'],
   missing: ['未找到可用摄像头，请连接后重试。', 'No camera found. Connect a camera and try again.'],
   failed: ['摄像头或手势识别暂不可用，可重试。', 'Camera or tracking unavailable. Try again.'],
@@ -43,7 +42,6 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
     session.current = null;
     active?.controller.abort();
     active?.stop?.();
-    apiRef.current?.releaseGrab();
     setStatus(next);
   }
 
@@ -65,7 +63,6 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
     session.current = active;
     setStatus('waiting');
     let previous = null;
-    let grab = null;
     const fail = error => {
       if (session.current !== active) return;
       end(error?.name === 'NotAllowedError' ? 'denied' : error?.name === 'NotFoundError' ? 'missing' : 'failed');
@@ -79,9 +76,9 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
           if (session.current !== active) return;
           const scene = apiRef.current;
           if (!scene) return;
-          if (frame?.pose !== 'pinch' && grab) {scene.releaseGrab(); grab = null;}
           if (!frame) {previous = null; setStatus('searching'); return;}
           const {pose, x, y} = frame;
+          if (!['open', 'fist', 'neutral'].includes(pose)) {previous = null; return;}
           // Slow cameras still drive motion. Re-anchor only on a positional or depth jump.
           const jumped = frame.rebase && previous && (Math.hypot(x - previous.x, y - previous.y) > .16 ||
             Math.abs(Math.log(frame.span / previous.span)) > .55);
@@ -89,17 +86,7 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
             if (pose === 'open') jump.current(1, false);
             if (pose === 'fist') jump.current(0, false);
           }
-          if (pose === 'pinch') {
-            const px = frame.pinchX ?? x, py = frame.pinchY ?? y;
-            if (grab && jumped) {
-              // A slow frame can cover a large motion. Keep the existing view at reacquisition.
-              grab.x += px - (previous.pinchX ?? previous.x);
-              grab.y += py - (previous.pinchY ?? previous.y);
-              grab.span *= frame.span / previous.span;
-            }
-            grab ??= {x: px, y: py, span: frame.span};
-            scene.setGrab(px - grab.x, py - grab.y, frame.span / grab.span || 1);
-          } else if (!jumped && previous && previous.pose !== 'pinch' && pose !== 'fist') {
+          if (!jumped && previous && pose !== 'fist') {
             scene.orbitHand(x - previous.x, y - previous.y);
           }
           setStatus(pose);
@@ -115,7 +102,7 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
 
   const active = Boolean(session.current);
   const control = active ? (zh ? '关闭手势' : 'Stop gestures') : (zh ? '开启手势' : 'Enable gestures');
-  const guide = zh ? '握拳合拢，张掌展开。移动手掌旋转，捏住抓取，靠近放大。' : 'Make a fist to assemble, open your palm to explode. Move to rotate. Pinch to grab and move closer to zoom.';
+  const guide = zh ? '握拳合拢，张掌展开。移动手掌旋转。' : 'Make a fist to assemble, open your palm to explode. Move your hand to rotate.';
   return <div className="packaging-hand-control">
     <button type="button" className="packaging-hand-toggle" onClick={toggle} aria-label={control} aria-pressed={active}
       title={control + ' · ' + (zh ? '摄像头画面仅在本机处理' : 'Camera stays on this device')}>

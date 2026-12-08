@@ -381,11 +381,6 @@ export async function mountPackagingScene(host, { onError, onReady, modelRequest
   const capTilt = new T.Quaternion(), linerTilt = new T.Quaternion();
   const rotationEuler = new T.Euler();
   let pointer = null;
-  let zoom = 1, desiredZoom = 1, panX = 0, panY = 0, grabbed = false;
-  function releaseGrab() {
-    grabbed = false; desiredZoom = 1; panX = 0; panY = 0;
-    invalidate();
-  }
   function pose() {
     const narrowReview=review && width>1 && width<768;
     if (explosion) {
@@ -498,9 +493,6 @@ export async function mountPackagingScene(host, { onError, onReady, modelRequest
       centerX=center.x;centerY=center.y;
       viewHeight=Math.max(interpolate(explosion.camera.height),size.y+size.z*.105+.55,(size.x+.55)/aspect);
     }
-    viewHeight /= zoom;
-    centerX -= panX * viewHeight * aspect;
-    centerY += panY * viewHeight;
     camera.left = -viewHeight*aspect/2; camera.right = viewHeight*aspect/2;
     camera.top = viewHeight/2; camera.bottom = -viewHeight/2;
     camera.position.set(centerX, centerY+(pdrn || moisture || woodland || pureVolume || gentle || coastal || golden || b5 || review ? 1.05 : 2.35), 10);
@@ -513,9 +505,8 @@ export async function mountPackagingScene(host, { onError, onReady, modelRequest
     const dt = Math.min((time-lastTime)/1000, .06) || .016; lastTime = time;
     const ease = reduced ? 1 : 1-Math.exp(-dt*13);
     current += (target-current)*ease; yaw += (desiredYaw-yaw)*ease; pitch += (desiredPitch-pitch)*ease;
-    zoom += (desiredZoom-zoom)*ease;
     try {pose();} catch (error) {dispose(); onError?.(error); return;}
-    if (Math.abs(target-current)+Math.abs(desiredYaw-yaw)+Math.abs(desiredPitch-pitch)+Math.abs(desiredZoom-zoom) > .0002) invalidate();
+    if (Math.abs(target-current)+Math.abs(desiredYaw-yaw)+Math.abs(desiredPitch-pitch) > .0002) invalidate();
   }
   function invalidate() { if (!frame && !disposed) frame = requestAnimationFrame(render); }
   const resize = () => {
@@ -555,14 +546,7 @@ export async function mountPackagingScene(host, { onError, onReady, modelRequest
       desiredPitch = clamp(desiredPitch + clamp(dy, -.12, .12) * Math.PI, -Math.PI*.75, Math.PI*.75);
       invalidate();
     },
-    setGrab(dx, dy, scale) {
-      grabbed = true;
-      desiredZoom = clamp(1.55 * scale, 1.2, 2.5);
-      panX = clamp(dx, -.38, .38); panY = clamp(dy, -.38, .38);
-      invalidate();
-    },
-    releaseGrab,
-    resetView() { releaseGrab(); desiredYaw=0; desiredPitch=0; selected=null; focus=0; invalidate(); },
+    resetView() { desiredYaw=0; desiredPitch=0; selected=null; focus=0; invalidate(); },
     rotate() { desiredYaw += Math.PI/2; invalidate(); },
     viewBottom() {
       desiredYaw=0; desiredPitch=-Math.PI/2-Math.atan2(pdrn || moisture || woodland || pureVolume || gentle || coastal || golden || b5 || review ? 1.05 : 2.35, 10);
@@ -572,7 +556,7 @@ export async function mountPackagingScene(host, { onError, onReady, modelRequest
       selected=key; desiredYaw=0; desiredPitch=key==='liner'?.16:key==='cap'?-.15:0;
       focus=key==='cap'?.25:key==='jar'?-.12:0; invalidate();
     },
-    getState() { return {progress:target, renderedProgress:current, yaw, pitch, zoom, grabbed, panX, panY, selected, finish:product.finishes ? model.name : undefined, printOffset:parts.print.position.clone().sub(rest.print.p).toArray(), components:Object.keys(parts), meshes:renderer.info.render.calls, triangles:renderer.info.render.triangles}; },
+    getState() { return {progress:target, renderedProgress:current, yaw, pitch, selected, finish:product.finishes ? model.name : undefined, printOffset:parts.print.position.clone().sub(rest.print.p).toArray(), components:Object.keys(parts), meshes:renderer.info.render.calls, triangles:renderer.info.render.triangles}; },
     dispose,
   };
   host.__packagingScene=api;

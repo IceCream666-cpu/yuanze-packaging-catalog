@@ -5,7 +5,7 @@
   const clamp = value => Math.max(0, Math.min(1, value));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
-  function handFrame(points, world, aspect, pinching) {
+  function handFrame(points, world, aspect) {
     // Image x and z are expressed in frame widths, and y in frame heights.
     const metric = points.map(p => ({x: p.x, y: p.y / aspect, z: p.z}));
     const hand = world?.length === 21 ? world : metric;
@@ -27,19 +27,15 @@
     }
     const gap = distance(hand[4], hand[8]) / handSize;
     const screenGap = Math.hypot(metric[4].x - metric[8].x, metric[4].y - metric[8].y) / span;
-    // The projected tips often touch before the estimated 3D fingertips meet.
-    const touching = gap < (pinching ? 0.35 : 0.25) ||
-      (screenGap < (pinching ? 0.3 : 0.24) && gap < (pinching ? 0.56 : 0.49));
+    // An open palm has separated thumb and index tips, including in the camera projection.
+    const tipsApart = gap >= 0.35 && (screenGap >= 0.3 || gap >= 0.56);
     let pose = 'neutral';
     if (curled === 4 || (curled === 3 && stretched === 0 && gap > 0.28)) pose = 'fist';
-    else if (touching) pose = 'pinch';
-    else if (stretched >= 3 && curled === 0) pose = 'open';
+    else if (stretched >= 3 && curled === 0 && tipsApart) pose = 'open';
     return {
       pose, span,
       x: clamp(1 - palm.reduce((sum, p) => sum + p.x, 0) / palm.length),
-      y: clamp(palm.reduce((sum, p) => sum + p.y, 0) / palm.length),
-      pinchX: clamp(1 - (points[4].x + points[8].x) / 2),
-      pinchY: clamp((points[4].y + points[8].y) / 2)
+      y: clamp(palm.reduce((sum, p) => sum + p.y, 0) / palm.length)
     };
   }
 
@@ -91,7 +87,7 @@
             lastSeen = now;
             hasHand = true;
             const frame = handFrame(result.landmarks[0], result.worldLandmarks?.[0],
-              video.videoWidth / video.videoHeight, confirmed === 'pinch');
+              video.videoWidth / video.videoHeight);
             if (frame.pose !== candidate) {
               candidate = frame.pose;
               since = now;

@@ -924,14 +924,12 @@ test('home, grid and gallery intent handlers keep touch clicks single and do not
   } finally {loader.cancelPackagingPreload();await env.close();globalThis.ResizeObserver=previousObserver;}
 });
 
-test('hand control synchronizes stages once per pose, resets a lost grab and ignores stopped sessions', async () => {
-  const env = setup(), stages = [], orbits = [], grabs = [];
-  let input, released = 0, stopped = 0;
+test('hand control synchronizes stages once per pose, rotates on palm movement and ignores removed or stale gestures', async () => {
+  const env = setup(), stages = [], orbits = [];
+  let input, stopped = 0;
   window.PackagingHandInput = {start: async options => {input = options; return () => stopped++;}};
   const apiRef = {current: {
     orbitHand: (...values) => orbits.push(values),
-    setGrab: (...values) => grabs.push(values),
-    releaseGrab: () => released++,
   }};
   const Control = component('structure/HandControl.jsx');
   try {
@@ -940,20 +938,17 @@ test('hand control synchronizes stages once per pose, resets a lost grab and ign
     assert.equal(input, undefined);
     await click(button);
     const feed = async (pose, x=.5, y=.5, span=.2, rebase=false) => act(() => {
-      input.onFrame(pose ? {pose, x, y, span, rebase, pinchX:x, pinchY:y} : null);
+      input.onFrame(pose ? {pose, x, y, span, rebase} : null);
     });
     await feed('open'); await feed('open', .6, .4); await feed('fist');
     assert.deepEqual(stages, [1, 0]);
     assert.equal(orbits.length, 1);
     await feed('pinch'); await feed('pinch', .7, .6, .4);
-    assert.deepEqual(grabs[0], [0, 0, 1]);
-    assert.equal(grabs[1][2], 2);
-    await feed('pinch', .3, .7, .2, true);
-    grabs[2].forEach((value,i) => assert.ok(Math.abs(value-grabs[1][i]) < 1e-6));
-    await feed('pinch', .32, .72, .22, true);
-    assert.ok(grabs[3][0] > grabs[2][0] && grabs[3][2] > grabs[2][2]);
-    await feed(null);
-    assert.equal(released, 1);
+    assert.deepEqual(stages, [1, 0]);
+    assert.equal(orbits.length, 1);
+    await feed(null); await feed('neutral', .3, .3);
+    await feed('neutral', .32, .32, .2, true);
+    assert.equal(orbits.length, 2);
     await click(button);
     assert.equal(stopped, 1);
     assert.equal(input.signal.aborted, true);
