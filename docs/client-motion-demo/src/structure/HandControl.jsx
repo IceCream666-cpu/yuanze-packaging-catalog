@@ -82,13 +82,16 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
           if (frame?.pose !== 'pinch' && grab) {scene.releaseGrab(); grab = null;}
           if (!frame) {previous = null; setStatus('searching'); return;}
           const {pose, x, y} = frame;
+          // Slow cameras still drive motion. Re-anchor only on a positional or depth jump.
+          const jumped = frame.rebase && previous && (Math.hypot(x - previous.x, y - previous.y) > .16 ||
+            Math.abs(Math.log(frame.span / previous.span)) > .55);
           if (pose !== previous?.pose) {
             if (pose === 'open') jump.current(1, false);
             if (pose === 'fist') jump.current(0, false);
           }
           if (pose === 'pinch') {
             const px = frame.pinchX ?? x, py = frame.pinchY ?? y;
-            if (grab && frame.rebase && previous) {
+            if (grab && jumped) {
               // A slow frame can cover a large motion. Keep the existing view at reacquisition.
               grab.x += px - (previous.pinchX ?? previous.x);
               grab.y += py - (previous.pinchY ?? previous.y);
@@ -96,7 +99,7 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
             }
             grab ??= {x: px, y: py, span: frame.span};
             scene.setGrab(px - grab.x, py - grab.y, frame.span / grab.span || 1);
-          } else if (!frame.rebase && previous && previous.pose !== 'pinch' && pose !== 'fist') {
+          } else if (!jumped && previous && previous.pose !== 'pinch' && pose !== 'fist') {
             scene.orbitHand(x - previous.x, y - previous.y);
           }
           setStatus(pose);

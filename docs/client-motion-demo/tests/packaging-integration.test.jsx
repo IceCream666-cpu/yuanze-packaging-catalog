@@ -950,6 +950,8 @@ test('hand control synchronizes stages once per pose, resets a lost grab and ign
     assert.equal(grabs[1][2], 2);
     await feed('pinch', .3, .7, .2, true);
     grabs[2].forEach((value,i) => assert.ok(Math.abs(value-grabs[1][i]) < 1e-6));
+    await feed('pinch', .32, .72, .22, true);
+    assert.ok(grabs[3][0] > grabs[2][0] && grabs[3][2] > grabs[2][2]);
     await feed(null);
     assert.equal(released, 1);
     await click(button);
