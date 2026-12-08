@@ -939,8 +939,8 @@ test('hand control synchronizes stages once per pose, resets a lost grab and ign
     const button = document.querySelector('.packaging-hand-toggle');
     assert.equal(input, undefined);
     await click(button);
-    const feed = async (pose, x=.5, y=.5, span=.2) => act(() => {
-      input.onFrame(pose ? {pose, x, y, span, pinchX:x, pinchY:y} : null);
+    const feed = async (pose, x=.5, y=.5, span=.2, rebase=false) => act(() => {
+      input.onFrame(pose ? {pose, x, y, span, rebase, pinchX:x, pinchY:y} : null);
     });
     await feed('open'); await feed('open', .6, .4); await feed('fist');
     assert.deepEqual(stages, [1, 0]);
@@ -948,6 +948,8 @@ test('hand control synchronizes stages once per pose, resets a lost grab and ign
     await feed('pinch'); await feed('pinch', .7, .6, .4);
     assert.deepEqual(grabs[0], [0, 0, 1]);
     assert.equal(grabs[1][2], 2);
+    await feed('pinch', .3, .7, .2, true);
+    grabs[2].forEach((value,i) => assert.ok(Math.abs(value-grabs[1][i]) < 1e-6));
     await feed(null);
     assert.equal(released, 1);
     await click(button);

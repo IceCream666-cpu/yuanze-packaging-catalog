@@ -88,9 +88,15 @@ export default function HandControl({zh, apiRef, helpRef, jumpTo}) {
           }
           if (pose === 'pinch') {
             const px = frame.pinchX ?? x, py = frame.pinchY ?? y;
+            if (grab && frame.rebase && previous) {
+              // A slow frame can cover a large motion. Keep the existing view at reacquisition.
+              grab.x += px - (previous.pinchX ?? previous.x);
+              grab.y += py - (previous.pinchY ?? previous.y);
+              grab.span *= frame.span / previous.span;
+            }
             grab ??= {x: px, y: py, span: frame.span};
             scene.setGrab(px - grab.x, py - grab.y, frame.span / grab.span || 1);
-          } else if (previous && previous.pose !== 'pinch' && pose !== 'fist') {
+          } else if (!frame.rebase && previous && previous.pose !== 'pinch' && pose !== 'fist') {
             scene.orbitHand(x - previous.x, y - previous.y);
           }
           setStatus(pose);

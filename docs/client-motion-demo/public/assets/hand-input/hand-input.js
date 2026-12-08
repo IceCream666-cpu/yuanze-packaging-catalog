@@ -29,7 +29,7 @@
     const screenGap = Math.hypot(metric[4].x - metric[8].x, metric[4].y - metric[8].y) / span;
     // The projected tips often touch before the estimated 3D fingertips meet.
     const touching = gap < (pinching ? 0.35 : 0.25) ||
-      (screenGap < (pinching ? 0.26 : 0.2) && gap < (pinching ? 0.52 : 0.45));
+      (screenGap < (pinching ? 0.3 : 0.24) && gap < (pinching ? 0.56 : 0.49));
     let pose = 'neutral';
     if (curled === 4 || (curled === 3 && stretched === 0 && gap > 0.28)) pose = 'fist';
     else if (touching) pose = 'pinch';
@@ -87,8 +87,7 @@
           lastVideoTime = video.currentTime;
           const result = detector.detectForVideo(video, now);
           if (result.landmarks[0]?.length === 21) {
-            // Reacquiring a hand starts a new movement baseline for the viewer.
-            if (hasHand && now - lastSeen > 220) clearHand();
+            const rebase = hasHand && now - lastSeen > 450;
             lastSeen = now;
             hasHand = true;
             const frame = handFrame(result.landmarks[0], result.worldLandmarks?.[0],
@@ -99,11 +98,12 @@
             }
             if (now - since >= 95) confirmed = candidate;
             frame.pose = confirmed;
+            frame.rebase = rebase;
             onFrame(frame);
           } else {
             clearHand();
           }
-        } else if (hasHand && now - lastSeen > 350) {
+        } else if (hasHand && now - lastSeen > 1000) {
           clearHand();
         }
         if (!stopped) animationId = requestAnimationFrame(tick);
