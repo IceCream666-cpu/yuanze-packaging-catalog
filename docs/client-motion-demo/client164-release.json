@@ -1,0 +1,64 @@
+{
+  "version": "client1.64",
+  "status": "published-and-verified",
+  "sourceCommit": "9f1f2bfd3245e132dadff6036839d8ec7958442d",
+  "releaseDate": "2026-12-12",
+  "httpsVerifiedAt": "2026-12-12T17:54:50+08:00",
+  "liveUrl": "https://bmt.yuanzebeauty.com/client",
+  "scope": "Authenticated client 3D detail pages: fist assembles, open palm explodes, palm movement rotates. Camera opt-in, on-device inference.",
+  "resources": 523,
+  "models": 32,
+  "manifestSha256": "2f5673f50f5d357d865de21dae587d1f483f71ca3914e4bc5a59c45523e50e1b",
+  "baselineManifestSha256": "3a86a3d62db42baa50a97be43a2fe0f10816db470c74ca27f177fccd014273f8",
+  "deployedServerSha256": "3aba06ec6987af3aa68658fe23ea3314768fecbcdda177ef9b99960c70c7eebf",
+  "backup": "/opt/yuanze-reference/backups/client1.64-three-20261212",
+  "service": "yuanze-reference",
+  "addedResources": [
+    "assets/hand-input/hand-input.js",
+    "assets/hand-input/vendor/LICENSE",
+    "assets/hand-input/vendor/NOTICE",
+    "assets/hand-input/vendor/hand_landmarker.task",
+    "assets/hand-input/vendor/vision_bundle.mjs",
+    "assets/hand-input/vendor/wasm/vision_wasm_internal.js",
+    "assets/hand-input/vendor/wasm/vision_wasm_internal.wasm",
+    "assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.js",
+    "assets/hand-input/vendor/wasm/vision_wasm_nosimd_internal.wasm",
+    "assets/packaging/PackagingDetail-BK2DB4FX.js",
+    "assets/packaging/PackagingDetail-DXmrA1H3.css",
+    "assets/packaging/packaging-scene-CRcGUYJZ.js"
+  ],
+  "updatedResources": [
+    "index.html",
+    "preview.js"
+  ],
+  "removedResources": [
+    "assets/packaging/PackagingDetail-Cw0m57ur.js",
+    "assets/packaging/PackagingDetail-j1D-5bwl.css",
+    "assets/packaging/packaging-scene-BCRknYCL.js"
+  ],
+  "verification": {
+    "changedResourcesVerifiedByHttpsHashAndMime": 14,
+    "glbHttpRangesVerified": 32,
+    "authenticatedRoles": [
+      "client",
+      "admin",
+      "employee"
+    ],
+    "anonymousAssetHttpStatus": 401,
+    "model": "poster-012 (Beach Magic)",
+    "input": "Hand photographs replayed as a video stream into the production client; desktop Chromium",
+    "openProgress": 1,
+    "fistProgress": 0,
+    "rotationYawRadians": -0.2769364875071589,
+    "pinchOpeningPercent": 50,
+    "approachOpeningPercent": 50,
+    "cameraTrackAfterClosing": "ended",
+    "physicalDeviceCameraTested": false,
+    "codexVisiblePreview": {
+      "site": "production",
+      "model": "Beach Magic",
+      "openingPercent": 100,
+      "gestureControl": "off"
+    }
+  }
+}
